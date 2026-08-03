@@ -157,9 +157,6 @@
               placeholder="name@example.com"
             />
 
-            <label for="phone">Phone</label>
-            <input id="phone" placeholder="Enter phone number" />
-
             <div class="dates">
               <div>
                 <label for="borrowDate">Borrow date</label>
@@ -181,114 +178,6 @@
         </section>
       </div>
     </main>
-    <script>
-      const params = new URLSearchParams(window.location.search);
-      const bookId = params.get("bookId");
-      const message = document.getElementById("message");
-      document.getElementById("borrowDate").value = new Date()
-        .toISOString()
-        .slice(0, 10);
-
-      let selectedBook = null;
-
-      async function loadBook() {
-        if (!bookId) return;
-        try {
-          const response = await fetch(`/books/${encodeURIComponent(bookId)}`);
-          if (!response.ok) throw new Error("Book not found");
-          selectedBook = await response.json();
-          document.getElementById("bookDetail").innerHTML = `
-            <div class="book-title">${selectedBook.title || "Untitled"}</div>
-            <div class="book-info"><strong>Author:</strong> ${selectedBook.author || "-"}<br>
-            <strong>ISBN:</strong> ${selectedBook.isbn || "-"}<br>
-            <strong>Category:</strong> ${selectedBook.category || "-"}<br>
-            <strong>Available quantity:</strong> ${selectedBook.quantity ?? 0}</div>
-            <span class="status">${selectedBook.status || "Unknown"}</span>`;
-
-          const submitButton = document.querySelector(
-            "#borrowForm button[type='submit']",
-          );
-          if ((selectedBook.quantity ?? 0) < 1) {
-            submitButton.disabled = true;
-            submitButton.style.opacity = "0.6";
-            submitButton.style.cursor = "not-allowed";
-            message.textContent = "Số lượng sách hiện đã hết, không thể mượn.";
-          }
-        } catch (error) {
-          message.textContent = "Unable to load selected book.";
-        }
-      }
-
-      document
-        .getElementById("borrowForm")
-        .addEventListener("submit", async (event) => {
-          event.preventDefault();
-          if (!bookId) {
-            message.textContent =
-              "Please select a book from the search page first.";
-            return;
-          }
-          if ((selectedBook?.quantity ?? 0) < 1) {
-            message.textContent = "Số lượng sách đã hết, không thể mượn.";
-            return;
-          }
-
-          const fullName = document.getElementById("fullName").value.trim();
-          const email = document.getElementById("email").value.trim();
-          const phone = document.getElementById("phone").value.trim();
-          const note = document.getElementById("note").value.trim();
-          const returnDate = document.getElementById("returnDate").value;
-          const borrowDate = document.getElementById("borrowDate").value;
-          const today = new Date().toISOString().slice(0, 10);
-
-          if (!fullName || !email) {
-            message.textContent = "Please enter your full name and email.";
-            return;
-          }
-
-          if (borrowDate < today) {
-            message.textContent = "Borrow date cannot be earlier than today.";
-            return;
-          }
-          if (returnDate <= borrowDate) {
-            message.textContent = "Return date must be after borrow date.";
-            return;
-          }
-
-          try {
-            const pendingRequests = JSON.parse(
-              localStorage.getItem("borrowRequests") || "[]",
-            );
-
-            pendingRequests.unshift({
-              request_id: `req-${Date.now()}`,
-              user_id: fullName,
-              user_name: fullName,
-              phone: phone,
-              user_email: email,
-              book_id: selectedBook.book_id,
-              title: selectedBook.title,
-              author: selectedBook.author,
-              borrow_date: borrowDate,
-              due_date: returnDate,
-              note: note || "",
-              status: "Pending",
-              requested_at: new Date().toISOString(),
-            });
-
-            localStorage.setItem(
-              "borrowRequests",
-              JSON.stringify(pendingRequests),
-            );
-
-            message.className = "message success";
-            message.textContent = "Borrow request sent to staff for approval.";
-          } catch (error) {
-            message.className = "message";
-            message.textContent = error.message;
-          }
-        });
-      loadBook();
-    </script>
+    <script src="/public/js/browBook.js" defer></script>
   </body>
 </html>

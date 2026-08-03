@@ -125,6 +125,30 @@ exports.onRequests = async (req, res) => {
         return BookController.returnBook(req, res, decodeURIComponent(returnMatch[1]));
     }
 
+    if (req.method === 'GET' && urlPath.startsWith('/public/')) {
+        const publicFilePath = path.join(__dirname, '..', urlPath);
+        return fs.stat(publicFilePath, (err, stats) => {
+            if (!err && stats.isFile()) {
+                const ext = path.extname(publicFilePath).toLowerCase();
+                const mime = ext === '.html'
+                    ? 'text/html'
+                    : ext === '.css'
+                        ? 'text/css'
+                        : ext === '.js'
+                            ? 'application/javascript'
+                            : ext === '.png'
+                                ? 'image/png'
+                                : ext === '.jpg' || ext === '.jpeg'
+                                    ? 'image/jpeg'
+                                    : 'text/plain';
+                sendFile(res, publicFilePath, mime);
+            } else {
+                res.writeHead(404, { 'Content-Type': 'text/plain' });
+                res.end('Not Found');
+            }
+        });
+    }
+
     const bookIdMatch = urlPath.match(/^\/books\/([^/]+)$/);
     if (req.method === 'GET' && bookIdMatch) {
         return BookController.getBookById(req, res, decodeURIComponent(bookIdMatch[1]));
