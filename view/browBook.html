@@ -129,8 +129,10 @@
   <body>
     <header><h1>Library Management System</h1></header>
     <nav>
-      <a href="/">Home</a><a href="./searchBook">Search Book</a
-      ><a href="./browBook">Borrow Book</a>
+      <a href="/">Home</a>
+      <a href="./searchBook">Search Book</a>
+      <a href="./browBook">Borrow Book</a>
+      <a href="./mybrowbooking.html">My Borrowings</a>
     </nav>
     <main class="container">
       <a class="back" href="./searchBook">← Back to search</a>
@@ -199,7 +201,9 @@
             <strong>Available quantity:</strong> ${selectedBook.quantity ?? 0}</div>
             <span class="status">${selectedBook.status || "Unknown"}</span>`;
 
-          const submitButton = document.querySelector("#borrowForm button[type='submit']");
+          const submitButton = document.querySelector(
+            "#borrowForm button[type='submit']",
+          );
           if ((selectedBook.quantity ?? 0) < 1) {
             submitButton.disabled = true;
             submitButton.style.opacity = "0.6";
@@ -239,6 +243,26 @@
             if (!response.ok) {
               throw new Error(data.error || "Unable to borrow this book.");
             }
+
+            const storedBorrowedBooks = JSON.parse(
+              localStorage.getItem("borrowedBooks") || "[]",
+            );
+            const borrowDate = document.getElementById("borrowDate").value;
+            const returnDate = document.getElementById("returnDate").value;
+
+            storedBorrowedBooks.unshift({
+              book_id: selectedBook.book_id,
+              title: selectedBook.title,
+              borrow_date: borrowDate,
+              due_date: returnDate,
+              status: "Borrowing",
+            });
+
+            localStorage.setItem(
+              "borrowedBooks",
+              JSON.stringify(storedBorrowedBooks),
+            );
+
             message.className = "message success";
             message.textContent = "Borrow request completed successfully.";
           } catch (error) {
@@ -246,7 +270,6 @@
             message.textContent = error.message;
           }
         });
-
       loadBook();
     </script>
   </body>

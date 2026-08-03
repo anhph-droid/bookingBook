@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Borrowed Books</title>
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+
+      body {
+        background: #f4f6f9;
+      }
+
+      header {
+        background: #2c3e50;
+        color: white;
+        padding: 18px;
+        text-align: center;
+        font-size: 28px;
+        font-weight: bold;
+      }
+
+      .container {
+        width: 90%;
+        max-width: 1200px;
+        margin: 40px auto;
+      }
+
+      h2 {
+        margin-bottom: 20px;
+        color: #333;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .return-btn {
+        background: #e74c3c;
+        color: white;
+        padding: 8px 14px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+
+      .return-btn:hover {
+        background: #c0392b;
+      }
+
+      th {
+        background: #34495e;
+        color: white;
+        padding: 15px;
+      }
+
+      td {
+        padding: 15px;
+        text-align: center;
+        border-bottom: 1px solid #ddd;
+      }
+
+      tr:hover {
+        background: #f5f5f5;
+      }
+
+      .status {
+        padding: 6px 12px;
+        border-radius: 20px;
+        color: white;
+        font-size: 14px;
+      }
+
+      .borrowing {
+        background: #27ae60;
+      }
+
+      .returned {
+        background: #7f8c8d;
+      }
+
+      .overdue {
+        background: #e74c3c;
+      }
+
+      button {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        color: white;
+        background: #3498db;
+      }
+
+      button:hover {
+        background: #2980b9;
+      }
+    </style>
+  </head>
+
+  <body>
+    <header>Library Management System</header>
+
+    <div class="container">
+      <h2>My Borrowed Books</h2>
+
+      <table id="borrowTable">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Book ID</th>
+            <th>Title</th>
+            <th>Borrow Date</th>
+            <th>Due Date</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody id="borrowBody">
+          <!-- dữ liệu sẽ được render bằng JavaScript -->
+        </tbody>
+      </table>
+    </div>
+
+    <script>
+      const tbody = document.getElementById("borrowBody");
+      const borrowedBooks = JSON.parse(
+        localStorage.getItem("borrowedBooks") || "[]",
+      );
+
+      if (!borrowedBooks.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7">Bạn chưa mượn cuốn sách nào.</td>
+          </tr>
+        `;
+      } else {
+        borrowedBooks.forEach((book, index) => {
+          let color = "";
+
+          if (book.status === "Borrowing") color = "borrowing";
+          else if (book.status === "Returned") color = "returned";
+          else color = "overdue";
+
+          tbody.innerHTML += `
+            <tr>
+              <td>${index + 1}</td>
+              <td>${book.book_id}</td>
+              <td>${book.title}</td>
+              <td>${book.borrow_date}</td>
+              <td>${book.due_date}</td>
+              <td>
+                <span class="status ${color}">${book.status}</span>
+              </td>
+              <td>
+                <button class="return-btn" data-book-id="${book.book_id}">Return Book</button>
+              </td>
+            </tr>
+          `;
+        });
+      }
+
+      async function returnBorrowedBookById(bookId) {
+        const confirmed = confirm(`Bạn có chắc muốn trả sách ${bookId}?`);
+        if (!confirmed) return;
+
+        try {
+          const response = await fetch(
+            `/books/${encodeURIComponent(bookId)}/return`,
+            {
+              method: "POST",
+            },
+          );
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.error || "Không thể trả sách.");
+          }
+
+          const storedBooks = JSON.parse(
+            localStorage.getItem("borrowedBooks") || "[]",
+          );
+          const bookIndex = storedBooks.findIndex(
+            (book) => book.book_id === bookId,
+          );
+
+          if (bookIndex >= 0) {
+            storedBooks.splice(bookIndex, 1);
+            localStorage.setItem("borrowedBooks", JSON.stringify(storedBooks));
+          }
+
+          alert("Trả sách thành công.");
+          window.location.reload();
+        } catch (error) {
+          alert(error.message);
+        }
+      }
+
+      tbody.addEventListener("click", async (event) => {
+        const target = event.target;
+        if (!target.classList.contains("return-btn")) return;
+
+        const bookId = target.dataset.bookId;
+        await returnBorrowedBookById(bookId);
+      });
+    </script>
+  </body>
+</html>
