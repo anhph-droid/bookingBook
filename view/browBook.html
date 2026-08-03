@@ -230,6 +230,11 @@
           }
           const returnDate = document.getElementById("returnDate").value;
           const borrowDate = document.getElementById("borrowDate").value;
+          const today = new Date().toISOString().slice(0, 10);
+          if (borrowDate < today) {
+            message.textContent = "Borrow date cannot be earlier than today.";
+            return;
+          }
           if (returnDate <= borrowDate) {
             message.textContent = "Return date must be after borrow date.";
             return;
