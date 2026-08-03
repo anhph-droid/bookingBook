@@ -134,10 +134,7 @@
             placeholder="Enter title, author or ISBN"
           />
 
-          <select
-            id="statusFilter"
-            aria-label="Book status"
-          >
+          <select id="statusFilter" aria-label="Book status">
             <option value="">All statuses</option>
             <option value="ACTIVE">ACTIVE - Available</option>
             <option value="BORROWED">BORROWED</option>
@@ -256,8 +253,12 @@
         event.preventDefault();
         searchBook();
       });
-      document.getElementById("searchButton").addEventListener("click", searchBook);
-      document.getElementById("resetButton").addEventListener("click", resetSearch);
+      document
+        .getElementById("searchButton")
+        .addEventListener("click", searchBook);
+      document
+        .getElementById("resetButton")
+        .addEventListener("click", resetSearch);
 
       async function searchBook() {
         const keyword = keywordInput.value.trim();

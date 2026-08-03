@@ -18,7 +18,7 @@ class BookModel {
         if (status) {
             const normalizedStatus = status.toUpperCase();
             if (normalizedStatus === "AVAILABLE") {
-                filters.push("status IN ('AVAILABLE', 'ACTIVE')");
+                filters.push("status = 'ACTIVE'");
             } else {
                 request.input("status", sql.VarChar, normalizedStatus);
                 filters.push("status = @status");
@@ -62,7 +62,7 @@ class BookModel {
                     (book_id, isbn, title, author, publisher, publish_year, category, quantity, status)
                 OUTPUT INSERTED.*
                 VALUES
-                    (@bookId, @isbn, @title, @author, @publisher, @publishYear, @category, @quantity, 'AVAILABLE')
+                    (@bookId, @isbn, @title, @author, @publisher, @publishYear, @category, @quantity, 'ACTIVE')
             `);
         return result.recordset[0];
     }
@@ -73,9 +73,10 @@ class BookModel {
             .input("bookId", sql.VarChar, bookId)
             .query(`
                 UPDATE dbo.Books
-                SET status = 'BORROWED', updated_at = GETDATE()
+                SET quantity = quantity - 1,
+                    updated_at = GETDATE()
                 OUTPUT INSERTED.*
-                WHERE book_id = @bookId AND status IN ('AVAILABLE', 'ACTIVE')
+                WHERE book_id = @bookId AND status = 'ACTIVE' AND quantity > 0
             `);
         return result.recordset[0] || null;
     }
@@ -86,9 +87,10 @@ class BookModel {
             .input("bookId", sql.VarChar, bookId)
             .query(`
                 UPDATE dbo.Books
-                SET status = 'AVAILABLE', updated_at = GETDATE()
+                SET quantity = quantity + 1,
+                    updated_at = GETDATE()
                 OUTPUT INSERTED.*
-                WHERE book_id = @bookId AND status = 'BORROWED'
+                WHERE book_id = @bookId AND status = 'ACTIVE'
             `);
         return result.recordset[0] || null;
     }

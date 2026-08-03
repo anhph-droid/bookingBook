@@ -129,11 +129,11 @@
   <body>
     <header><h1>Library Management System</h1></header>
     <nav>
-      <a href="/">Home</a><a href="/searchBook">Search Book</a
-      ><a href="/browBook">Borrow Book</a>
+      <a href="/">Home</a><a href="./searchBook">Search Book</a
+      ><a href="./browBook">Borrow Book</a>
     </nav>
     <main class="container">
-      <a class="back" href="/searchBook">← Back to search</a>
+      <a class="back" href="./searchBook">← Back to search</a>
       <div class="layout">
         <section class="card">
           <h2>Selected Book</h2>
@@ -183,19 +183,29 @@
         .toISOString()
         .slice(0, 10);
 
+      let selectedBook = null;
+
       async function loadBook() {
         if (!bookId) return;
         try {
           const response = await fetch(`/books/${encodeURIComponent(bookId)}`);
           if (!response.ok) throw new Error("Book not found");
-          const book = await response.json();
+          selectedBook = await response.json();
           document.getElementById("bookDetail").innerHTML = `
-            <div class="book-title">${book.title || "Untitled"}</div>
-            <div class="book-info"><strong>Author:</strong> ${book.author || "-"}<br>
-            <strong>ISBN:</strong> ${book.isbn || "-"}<br>
-            <strong>Category:</strong> ${book.category || "-"}<br>
-            <strong>Available quantity:</strong> ${book.quantity ?? 0}</div>
-            <span class="status">${book.status || "Unknown"}</span>`;
+            <div class="book-title">${selectedBook.title || "Untitled"}</div>
+            <div class="book-info"><strong>Author:</strong> ${selectedBook.author || "-"}<br>
+            <strong>ISBN:</strong> ${selectedBook.isbn || "-"}<br>
+            <strong>Category:</strong> ${selectedBook.category || "-"}<br>
+            <strong>Available quantity:</strong> ${selectedBook.quantity ?? 0}</div>
+            <span class="status">${selectedBook.status || "Unknown"}</span>`;
+
+          const submitButton = document.querySelector("#borrowForm button[type='submit']");
+          if ((selectedBook.quantity ?? 0) < 1) {
+            submitButton.disabled = true;
+            submitButton.style.opacity = "0.6";
+            submitButton.style.cursor = "not-allowed";
+            message.textContent = "Số lượng sách hiện đã hết, không thể mượn.";
+          }
         } catch (error) {
           message.textContent = "Unable to load selected book.";
         }
@@ -208,6 +218,10 @@
           if (!bookId) {
             message.textContent =
               "Please select a book from the search page first.";
+            return;
+          }
+          if ((selectedBook?.quantity ?? 0) < 1) {
+            message.textContent = "Số lượng sách đã hết, không thể mượn.";
             return;
           }
           const returnDate = document.getElementById("returnDate").value;

@@ -80,6 +80,14 @@ async function createBook(req, res) {
 
 async function changeBorrowStatus(res, bookId, action) {
     try {
+        if (action === "borrow") {
+            const book = await BookModel.getBookById(bookId);
+            if (!book) return sendJson(res, 404, { error: "Khong tim thay sach" });
+            if ((book.quantity ?? 0) < 1) {
+                return sendJson(res, 409, { error: "So luong sach da het, khong the muon" });
+            }
+        }
+
         const updatedBook = action === "borrow"
             ? await BookModel.borrowBook(bookId)
             : await BookModel.returnBook(bookId);
