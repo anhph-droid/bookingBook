@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Staff Borrow / Return</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+      body {
+        margin: 0;
+        background: #f4f6f9;
+        color: #1d2a3a;
+      }
+      header {
+        background: #1565c0;
+        color: white;
+        padding: 20px;
+        text-align: center;
+      }
+      nav {
+        background: #0d47a1;
+        padding: 12px;
+        text-align: center;
+      }
+      nav a {
+        color: white;
+        margin: 0 14px;
+        text-decoration: none;
+        font-weight: bold;
+      }
+      .container {
+        width: min(1280px, 96%);
+        margin: 36px auto;
+      }
+      .card {
+        background: white;
+        border-radius: 12px;
+        padding: 28px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+      }
+      .split-layout {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        margin-top: 20px;
+      }
+      .panel {
+        background: #f9fbff;
+        border: 1px solid #dce3eb;
+        border-radius: 12px;
+        padding: 18px;
+      }
+      .panel h3 {
+        margin-top: 0;
+        color: #0d47a1;
+      }
+      .panel-link {
+        display: inline-block;
+        margin-bottom: 10px;
+        color: #1565c0;
+        font-weight: bold;
+        text-decoration: none;
+      }
+      h2 {
+        margin-top: 0;
+        color: #1565c0;
+      }
+      label {
+        display: block;
+        margin: 14px 0 6px;
+        font-weight: bold;
+      }
+      input,
+      select,
+      button {
+        width: 100%;
+        padding: 12px;
+        border-radius: 6px;
+        border: 1px solid #c9d2dc;
+        font-size: 15px;
+      }
+      button {
+        margin-top: 18px;
+        background: #1565c0;
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-weight: bold;
+      }
+      button:hover {
+        background: #0d47a1;
+      }
+      .message {
+        margin-top: 16px;
+        padding: 12px;
+        border-radius: 6px;
+        display: none;
+      }
+      .message.show {
+        display: block;
+      }
+      .message.error {
+        background: #fdecea;
+        color: #b3261e;
+      }
+      .message.success {
+        background: #e8f5e9;
+        color: #277239;
+      }
+      .request-list {
+        margin-top: 16px;
+        display: grid;
+        gap: 14px;
+      }
+      .request-item {
+        border: 1px solid #dce3eb;
+        border-radius: 10px;
+        padding: 16px;
+        background: #f9fbff;
+      }
+      .request-item h3 {
+        margin: 0 0 10px;
+        color: #0d47a1;
+      }
+      .request-item p {
+        margin: 6px 0;
+      }
+      .request-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .request-actions button {
+        margin-top: 0;
+        width: auto;
+        padding: 10px 16px;
+      }
+      .request-actions .reject-btn {
+        background: #b3261e;
+      }
+      .request-actions .reject-btn:hover {
+        background: #8f1d17;
+      }
+      .request-status {
+        display: inline-block;
+        margin-top: 10px;
+        padding: 4px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: bold;
+        background: #fff4e5;
+        color: #b26a00;
+      }
+      .request-status.rejected {
+        background: #fdecea;
+        color: #b3261e;
+      }
+      .request-status.approved {
+        background: #e8f5e9;
+        color: #277239;
+      }
+      .request-status.return-pending {
+        background: #fff4e5;
+        color: #b26a00;
+      }
+      .section-title {
+        margin-top: 24px;
+        color: #0d47a1;
+        font-size: 18px;
+        font-weight: bold;
+      }
+      .borrowed-list {
+        margin-top: 12px;
+        display: grid;
+        gap: 10px;
+      }
+      .borrowed-item {
+        border: 1px solid #dce3eb;
+        border-radius: 10px;
+        padding: 12px 14px;
+        background: #f9fbff;
+      }
+      .empty-state {
+        color: #5d6b7c;
+        font-style: italic;
+      }
+      @media (max-width: 900px) {
+        .split-layout {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Library Management System Staff</h1>
+    </header>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/searchBook">Search Book</a>
+      <a href="/createbooking">Add Book</a>
+      <a href="/staffBorrow">Borrow / Return</a>
+    </nav>
+
+    <main class="container">
+      <div class="card">
+        <h2>Borrow / Return Management</h2>
+        <p>
+          Approve borrow requests and manage return confirmations in one screen.
+        </p>
+        <div id="messageBox" class="message"></div>
+
+        <div class="split-layout">
+          <section class="panel">
+            <h3>Borrow</h3>
+            <a class="panel-link" href="/staffBorrow">Open borrow view</a>
+            <section class="request-list" id="requestList"></section>
+            <h4 class="section-title">Borrowed Books</h4>
+            <section class="borrowed-list" id="borrowedList"></section>
+          </section>
+
+          <section class="panel">
+            <h3>Return</h3>
+            <a class="panel-link" href="/returnConfirm"
+              >Open return confirmation</a
+            >
+            <section class="request-list" id="returnList"></section>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      const messageBox = document.getElementById("messageBox");
+      const requestList = document.getElementById("requestList");
+      const borrowedList = document.getElementById("borrowedList");
+      const returnList = document.getElementById("returnList");
+
+      function showMessage(text, type) {
+        messageBox.textContent = text;
+        messageBox.className = `message show ${type}`;
+      }
+
+      function getBorrowRequests() {
+        try {
+          return JSON.parse(localStorage.getItem("borrowRequests") || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function saveBorrowRequests(requests) {
+        localStorage.setItem("borrowRequests", JSON.stringify(requests));
+      }
+
+      function getBorrowedBooks() {
+        try {
+          return JSON.parse(localStorage.getItem("borrowedBooks") || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function renderBorrowedBooks() {
+        const borrowedBooks = getBorrowedBooks();
+        if (!borrowedBooks.length) {
+          borrowedList.innerHTML =
+            '<div class="empty-state">No borrowed books yet.</div>';
+          return;
+        }
+
+        borrowedList.innerHTML = borrowedBooks
+          .map(
+            (book) => `
+              <div class="borrowed-item">
+                <strong>${book.title || "Untitled Book"}</strong>
+                <p><strong>Book ID:</strong> ${book.book_id || "-"}</p>
+                <p><strong>Customer:</strong> ${book.user_name || book.borrower || "-"}</p>
+                <p><strong>Phone:</strong> ${book.phone || "-"}</p>
+                <p><strong>Email:</strong> ${book.email || "-"}</p>
+                <p><strong>Status:</strong> ${book.status || "Borrowing"}</p>
+              </div>
+            `,
+          )
+          .join("");
+      }
+
+      function renderReturnRequests() {
+        const borrowedBooks = getBorrowedBooks();
+        const pendingReturns = borrowedBooks.filter(
+          (book) => book.status === "Return Pending",
+        );
+
+        if (!pendingReturns.length) {
+          returnList.innerHTML =
+            '<div class="empty-state">No return requests waiting for confirmation.</div>';
+          return;
+        }
+
+        returnList.innerHTML = pendingReturns
+          .map(
+            (book) => `
+              <div class="request-item">
+                <h3>${book.title || "Untitled Book"}</h3>
+                <p><strong>Customer:</strong> ${book.user_name || book.borrower || "Unknown"}</p>
+                <p><strong>Phone:</strong> ${book.phone || "-"}</p>
+                <p><strong>Email:</strong> ${book.email || "-"}</p>
+                <p><strong>Book ID:</strong> ${book.book_id || "-"}</p>
+                <p><strong>Borrow Date:</strong> ${book.borrow_date || "-"}</p>
+                <p><strong>Due Date:</strong> ${book.due_date || "-"}</p>
+                <div class="request-status return-pending">Return Pending</div>
+                <div class="request-actions">
+                  <button type="button" data-action="confirm-return" data-book-id="${book.book_id}">Confirm received</button>
+                  <button type="button" class="reject-btn" data-action="reject-return" data-book-id="${book.book_id}">Reject return</button>
+                </div>
+              </div>
+            `,
+          )
+          .join("");
+      }
+
+      function renderBorrowRequests() {
+        const requests = getBorrowRequests();
+
+        if (!requests.length) {
+          requestList.innerHTML =
+            '<div class="empty-state">No pending borrow requests yet.</div>';
+          return;
+        }
+
+        requestList.innerHTML = requests
+          .map((request) => {
+            const status = request.status || "Pending";
+            const statusClass = status.replace(/\s+/g, "-").toLowerCase();
+            const actionButtons =
+              status === "Rejected"
+                ? `<div class="request-status rejected">Rejected</div>`
+                : status === "Approved"
+                  ? `<div class="request-status approved">Approved</div>`
+                  : status === "Return Pending"
+                    ? `<div class="request-actions">
+                        <button type="button" data-action="receive" data-request-id="${request.request_id}">Confirm received</button>
+                        <button type="button" class="reject-btn" data-action="reject-return" data-request-id="${request.request_id}">Reject return</button>
+                      </div>`
+                    : `
+                        <div class="request-actions">
+                          <button type="button" data-action="approve" data-request-id="${request.request_id}">Approve</button>
+                          <button type="button" class="reject-btn" data-action="reject" data-request-id="${request.request_id}">Reject</button>
+                        </div>
+                      `;
+
+            return `
+              <div class="request-item">
+                <h3>${request.title || "Untitled Book"}</h3>
+                <p><strong>Customer:</strong> ${request.user_name || request.user_id || "Unknown"}</p>
+                <p><strong>Phone:</strong> ${request.phone || "-"}</p>
+                <p><strong>Email:</strong> ${request.user_email || "-"}</p>
+                <p><strong>Book ID:</strong> ${request.book_id || "-"}</p>
+                <p><strong>Borrow Date:</strong> ${request.borrow_date || "-"}</p>
+                <p><strong>Return Date:</strong> ${request.due_date || "-"}</p>
+                <p><strong>Note:</strong> ${request.note || "-"}</p>
+                <div class="request-status ${statusClass}">Status: ${status}</div>
+                ${actionButtons}
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      function updateBookStatus(bookId, status) {
+        const storedBorrowedBooks = JSON.parse(
+          localStorage.getItem("borrowedBooks") || "[]",
+        );
+        const updatedBooks = storedBorrowedBooks.map((book) =>
+          book.book_id === bookId ? { ...book, status } : book,
+        );
+        localStorage.setItem("borrowedBooks", JSON.stringify(updatedBooks));
+        return updatedBooks;
+      }
+
+      requestList.addEventListener("click", async (event) => {
+        const button = event.target.closest("button[data-request-id]");
+        if (!button) return;
+
+        const { action, requestId } = button.dataset;
+        const requests = getBorrowRequests();
+        const targetRequest = requests.find(
+          (item) => item.request_id === requestId,
+        );
+
+        if (!targetRequest) return;
+
+        if (action === "reject") {
+          const updatedRequests = requests.filter(
+            (item) => item.request_id !== requestId,
+          );
+          saveBorrowRequests(updatedRequests);
+          renderBorrowRequests();
+          showMessage(
+            `Rejected request for ${targetRequest.title}.`,
+            "success",
+          );
+          return;
+        }
+
+        if (action === "reject-return") {
+          const updatedRequests = requests.filter(
+            (item) => item.request_id !== requestId,
+          );
+          saveBorrowRequests(updatedRequests);
+          renderBorrowRequests();
+          renderReturnRequests();
+          renderBorrowedBooks();
+          showMessage(
+            `Rejected return request for ${targetRequest.title}.`,
+            "success",
+          );
+          return;
+        }
+
+        if (action === "receive") {
+          updateBookStatus(targetRequest.book_id, "Returned");
+
+          const updatedRequests = requests.filter(
+            (item) => item.request_id !== requestId,
+          );
+          saveBorrowRequests(updatedRequests);
+          renderBorrowRequests();
+          renderReturnRequests();
+          renderBorrowedBooks();
+          showMessage(
+            `Marked ${targetRequest.title} as received and returned.`,
+            "success",
+          );
+          return;
+        }
+
+        try {
+          const response = await fetch(
+            `/books/${encodeURIComponent(targetRequest.book_id)}/borrow`,
+            {
+              method: "POST",
+            },
+          );
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.error || "Unable to approve request.");
+          }
+
+          const storedBorrowedBooks = JSON.parse(
+            localStorage.getItem("borrowedBooks") || "[]",
+          );
+
+          storedBorrowedBooks.unshift({
+            book_id: targetRequest.book_id,
+            title: targetRequest.title,
+            author: targetRequest.author,
+            borrow_date: targetRequest.borrow_date,
+            due_date: targetRequest.due_date,
+            status: "Borrowing",
+            borrower: targetRequest.user_name || targetRequest.user_id,
+            user_name: targetRequest.user_name || targetRequest.user_id,
+            phone: targetRequest.phone || "-",
+            email: targetRequest.user_email,
+          });
+
+          localStorage.setItem(
+            "borrowedBooks",
+            JSON.stringify(storedBorrowedBooks),
+          );
+
+          const updatedRequests = requests.filter(
+            (item) => item.request_id !== requestId,
+          );
+          saveBorrowRequests(updatedRequests);
+          renderBorrowRequests();
+          renderReturnRequests();
+          renderBorrowedBooks();
+          showMessage(
+            `Approved borrow request for ${targetRequest.user_id} on ${targetRequest.title}.`,
+            "success",
+          );
+        } catch (error) {
+          showMessage(error.message, "error");
+        }
+      });
+
+      returnList.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-book-id]");
+        if (!button) return;
+
+        const { action, bookId } = button.dataset;
+        const borrowedBooks = getBorrowedBooks();
+
+        if (action === "confirm-return") {
+          updateBookStatus(bookId, "Returned");
+          showMessage("Return request confirmed.", "success");
+        } else {
+          updateBookStatus(bookId, "Borrowing");
+          showMessage("Return request rejected.", "success");
+        }
+
+        renderBorrowRequests();
+        renderReturnRequests();
+        renderBorrowedBooks();
+      });
+
+      renderBorrowRequests();
+      renderReturnRequests();
+      renderBorrowedBooks();
+    </script>
+  </body>
+</html>

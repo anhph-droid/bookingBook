@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Return Confirmation</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+      body {
+        margin: 0;
+        background: #f4f6f9;
+        color: #1d2a3a;
+      }
+      header {
+        background: #1565c0;
+        color: white;
+        padding: 20px;
+        text-align: center;
+      }
+      nav {
+        background: #0d47a1;
+        padding: 12px;
+        text-align: center;
+      }
+      nav a {
+        color: white;
+        margin: 0 14px;
+        text-decoration: none;
+        font-weight: bold;
+      }
+      .container {
+        width: min(860px, 92%);
+        margin: 36px auto;
+      }
+      .card {
+        background: white;
+        border-radius: 12px;
+        padding: 28px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+      }
+      h2 {
+        margin-top: 0;
+        color: #1565c0;
+      }
+      .request-list {
+        display: grid;
+        gap: 14px;
+        margin-top: 20px;
+      }
+      .request-item {
+        border: 1px solid #dce3eb;
+        border-radius: 10px;
+        padding: 16px;
+        background: #f9fbff;
+      }
+      .request-item h3 {
+        margin: 0 0 10px;
+        color: #0d47a1;
+      }
+      .request-item p {
+        margin: 6px 0;
+      }
+      .request-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .request-actions button {
+        padding: 10px 16px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        color: white;
+        font-weight: bold;
+      }
+      .confirm-btn {
+        background: #1565c0;
+      }
+      .reject-btn {
+        background: #b3261e;
+      }
+      .empty-state {
+        color: #5d6b7c;
+        font-style: italic;
+      }
+      .status-badge {
+        display: inline-block;
+        margin-top: 8px;
+        padding: 4px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: bold;
+        background: #fff4e5;
+        color: #b26a00;
+      }
+      .status-badge.pending {
+        background: #fff4e5;
+        color: #b26a00;
+      }
+      .status-badge.processed {
+        background: #e8f5e9;
+        color: #277239;
+      }
+      .status-note {
+        color: #607080;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Library Management System Staff</h1>
+    </header>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/staffBorrow">Borrow / Return</a>
+      <a href="/returnConfirm">Return Confirmation</a>
+    </nav>
+    <main class="container">
+      <div class="card">
+        <h2>Return Confirmation</h2>
+        <p>Staff can confirm that a returned book has been received.</p>
+        <section class="request-list" id="returnList"></section>
+      </div>
+    </main>
+
+    <script>
+      const returnList = document.getElementById("returnList");
+
+      function getBorrowedBooks() {
+        try {
+          return JSON.parse(localStorage.getItem("borrowedBooks") || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function renderReturnList() {
+        const borrowedBooks = getBorrowedBooks();
+
+        if (!borrowedBooks.length) {
+          returnList.innerHTML =
+            '<div class="empty-state">No return requests yet.</div>';
+          return;
+        }
+
+        returnList.innerHTML = borrowedBooks
+          .map((book) => {
+            const isPending = book.status === "Return Pending";
+            const statusLabel = book.status || "Borrowing";
+            const statusClass = isPending ? "pending" : "processed";
+            const actionMarkup = isPending
+              ? `
+                  <div class="request-actions">
+                    <button class="confirm-btn" data-book-id="${book.book_id}">Confirm received</button>
+                    <button class="reject-btn" data-book-id="${book.book_id}">Reject return</button>
+                  </div>
+                `
+              : `<div class="status-note">Processed: ${statusLabel}</div>`;
+
+            return `
+              <div class="request-item">
+                <h3>${book.title || "Untitled Book"}</h3>
+                <p><strong>Customer:</strong> ${book.user_name || book.borrower || "Unknown"}</p>
+                <p><strong>Phone:</strong> ${book.phone || "-"}</p>
+                <p><strong>Email:</strong> ${book.email || "-"}</p>
+                <p><strong>Book ID:</strong> ${book.book_id || "-"}</p>
+                <p><strong>Borrow Date:</strong> ${book.borrow_date || "-"}</p>
+                <p><strong>Due Date:</strong> ${book.due_date || "-"}</p>
+                <div class="status-badge ${statusClass}">${statusLabel}</div>
+                ${actionMarkup}
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      returnList.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-book-id]");
+        if (!button) return;
+
+        const bookId = button.dataset.bookId;
+        const borrowedBooks = getBorrowedBooks();
+
+        if (button.classList.contains("confirm-btn")) {
+          const updatedBooks = borrowedBooks.map((book) =>
+            book.book_id === bookId ? { ...book, status: "Returned" } : book,
+          );
+          localStorage.setItem("borrowedBooks", JSON.stringify(updatedBooks));
+          alert("Return confirmed.");
+        } else {
+          const updatedBooks = borrowedBooks.map((book) =>
+            book.book_id === bookId ? { ...book, status: "Borrowing" } : book,
+          );
+          localStorage.setItem("borrowedBooks", JSON.stringify(updatedBooks));
+          alert("Return rejected.");
+        }
+
+        renderReturnList();
+      });
+
+      renderReturnList();
+    </script>
+  </body>
+</html>

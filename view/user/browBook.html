@@ -130,12 +130,12 @@
     <header><h1>Library Management System</h1></header>
     <nav>
       <a href="/">Home</a>
-      <a href="./searchBook">Search Book</a>
-      <a href="./browBook">Borrow Book</a>
-      <a href="./mybrowbooking.html">My Borrowings</a>
+      <a href="/searchBook">Search Book</a>
+      <a href="/browBook">Borrow Book</a>
+      <a href="/mybrowbooking">My Borrowings</a>
     </nav>
     <main class="container">
-      <a class="back" href="./searchBook">← Back to search</a>
+      <a class="back" href="/searchBook">← Back to search</a>
       <div class="layout">
         <section class="card">
           <h2>Selected Book</h2>
@@ -156,6 +156,10 @@
               required
               placeholder="name@example.com"
             />
+
+            <label for="phone">Phone</label>
+            <input id="phone" placeholder="Enter phone number" />
+
             <div class="dates">
               <div>
                 <label for="borrowDate">Borrow date</label>
@@ -228,9 +232,20 @@
             message.textContent = "Số lượng sách đã hết, không thể mượn.";
             return;
           }
+
+          const fullName = document.getElementById("fullName").value.trim();
+          const email = document.getElementById("email").value.trim();
+          const phone = document.getElementById("phone").value.trim();
+          const note = document.getElementById("note").value.trim();
           const returnDate = document.getElementById("returnDate").value;
           const borrowDate = document.getElementById("borrowDate").value;
           const today = new Date().toISOString().slice(0, 10);
+
+          if (!fullName || !email) {
+            message.textContent = "Please enter your full name and email.";
+            return;
+          }
+
           if (borrowDate < today) {
             message.textContent = "Borrow date cannot be earlier than today.";
             return;
@@ -239,37 +254,35 @@
             message.textContent = "Return date must be after borrow date.";
             return;
           }
+
           try {
-            const response = await fetch(
-              `/books/${encodeURIComponent(bookId)}/borrow`,
-              { method: "POST" },
+            const pendingRequests = JSON.parse(
+              localStorage.getItem("borrowRequests") || "[]",
             );
-            const data = await response.json();
-            if (!response.ok) {
-              throw new Error(data.error || "Unable to borrow this book.");
-            }
 
-            const storedBorrowedBooks = JSON.parse(
-              localStorage.getItem("borrowedBooks") || "[]",
-            );
-            const borrowDate = document.getElementById("borrowDate").value;
-            const returnDate = document.getElementById("returnDate").value;
-
-            storedBorrowedBooks.unshift({
+            pendingRequests.unshift({
+              request_id: `req-${Date.now()}`,
+              user_id: fullName,
+              user_name: fullName,
+              phone: phone,
+              user_email: email,
               book_id: selectedBook.book_id,
               title: selectedBook.title,
+              author: selectedBook.author,
               borrow_date: borrowDate,
               due_date: returnDate,
-              status: "Borrowing",
+              note: note || "",
+              status: "Pending",
+              requested_at: new Date().toISOString(),
             });
 
             localStorage.setItem(
-              "borrowedBooks",
-              JSON.stringify(storedBorrowedBooks),
+              "borrowRequests",
+              JSON.stringify(pendingRequests),
             );
 
             message.className = "message success";
-            message.textContent = "Borrow request completed successfully.";
+            message.textContent = "Borrow request sent to staff for approval.";
           } catch (error) {
             message.className = "message";
             message.textContent = error.message;

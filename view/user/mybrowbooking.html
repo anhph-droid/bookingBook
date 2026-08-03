@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Borrowed Books</title>
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+
+      body {
+        background: #f4f6f9;
+      }
+
+      header {
+        background: #0d47a1;
+        color: white;
+        padding: 18px;
+        text-align: center;
+        font-size: 28px;
+        font-weight: bold;
+      }
+
+      .container {
+        width: 90%;
+        max-width: 1200px;
+        margin: 40px auto;
+      }
+
+      h2 {
+        margin-bottom: 20px;
+        color: #333;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .return-btn {
+        background: #0d47a1;
+        color: white;
+        padding: 8px 14px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+
+      th {
+        background: #0d47a1;
+        color: white;
+        padding: 15px;
+      }
+
+      td {
+        padding: 15px;
+        text-align: center;
+        border-bottom: 1px solid #ddd;
+      }
+
+      tr:hover {
+        background: #f5f5f5;
+      }
+
+      .status {
+        padding: 6px 12px;
+        border-radius: 20px;
+        color: white;
+        font-size: 14px;
+      }
+
+      .pending {
+        background: #f39c12;
+      }
+
+      .borrowing {
+        background: #27ae60;
+      }
+
+      .returned {
+        background: #0d47a1;
+      }
+
+      .overdue {
+        background: #0d47a1;
+      }
+
+      .return-pending {
+        background: #f39c12;
+      }
+
+      .return-received {
+        background: #27ae60;
+      }
+
+      button {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        color: white;
+        background: #3498db;
+      }
+
+      button:hover {
+        background: #2980b9;
+      }
+    </style>
+  </head>
+
+  <body>
+    <header>Library Management System</header>
+
+    <div class="container">
+      <h2>My Borrowed Books</h2>
+
+      <table id="borrowTable">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Book ID</th>
+            <th>Title</th>
+            <th>Borrow Date</th>
+            <th>Due Date</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody id="borrowBody">
+          <!-- dữ liệu sẽ được render bằng JavaScript -->
+        </tbody>
+      </table>
+    </div>
+
+    <script>
+      const tbody = document.getElementById("borrowBody");
+
+      function getBorrowRecords() {
+        const borrowedBooks = JSON.parse(
+          localStorage.getItem("borrowedBooks") || "[]",
+        );
+        const pendingRequests = JSON.parse(
+          localStorage.getItem("borrowRequests") || "[]",
+        );
+
+        const records = [];
+
+        pendingRequests.forEach((request) => {
+          records.push({
+            ...request,
+            status: request.status || "Pending",
+            isPending: true,
+          });
+        });
+
+        borrowedBooks.forEach((book) => {
+          records.push({
+            ...book,
+            status: book.status || "Borrowing",
+            isPending: false,
+          });
+        });
+
+        return records;
+      }
+
+      function renderBorrowRecords() {
+        const records = getBorrowRecords();
+
+        if (!records.length) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="7">Bạn chưa có yêu cầu hoặc cuốn sách nào.</td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = records
+          .map((book, index) => {
+            let color = "pending";
+            if (book.status === "Borrowing") color = "borrowing";
+            else if (book.status === "Returned") color = "returned";
+            else if (book.status === "Rejected") color = "overdue";
+            else if (book.status === "Pending") color = "pending";
+            else color = "overdue";
+
+            const actionCell =
+              book.isPending && book.status !== "Rejected"
+                ? '<span class="status pending">Pending</span>'
+                : book.isPending && book.status === "Rejected"
+                  ? '<span class="status overdue">Rejected</span>'
+                  : book.status === "Return Pending"
+                    ? '<span class="status return-pending">Waiting staff confirmation</span>'
+                    : book.status === "Returned"
+                      ? '<span class="status returned">Returned</span>'
+                      : `<button class="return-btn" data-book-id="${book.book_id}">Return Book</button>`;
+
+            return `
+              <tr>
+                <td>${index + 1}</td>
+                <td>${book.book_id}</td>
+                <td>${book.title}</td>
+                <td>${book.borrow_date || "-"}</td>
+                <td>${book.due_date || "-"}</td>
+                <td>
+                  <span class="status ${color}">${book.status}</span>
+                </td>
+                <td>${actionCell}</td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      async function returnBorrowedBookById(bookId) {
+        const confirmed = confirm(
+          `Bạn có chắc muốn gửi yêu cầu trả sách ${bookId}?`,
+        );
+        if (!confirmed) return;
+
+        try {
+          const storedBooks = JSON.parse(
+            localStorage.getItem("borrowedBooks") || "[]",
+          );
+          const targetBook = storedBooks.find(
+            (book) => book.book_id === bookId,
+          );
+
+          if (!targetBook) {
+            throw new Error("Không tìm thấy sách trong danh sách đang mượn.");
+          }
+
+          const updatedBooks = storedBooks.map((book) =>
+            book.book_id === bookId
+              ? { ...book, status: "Return Pending" }
+              : book,
+          );
+
+          localStorage.setItem("borrowedBooks", JSON.stringify(updatedBooks));
+          alert(
+            "Yêu cầu trả sách đã được gửi cho staff, vui lòng chờ xác nhận.",
+          );
+          window.location.reload();
+        } catch (error) {
+          alert(error.message);
+        }
+      }
+
+      tbody.addEventListener("click", async (event) => {
+        const target = event.target;
+        if (!target.classList.contains("return-btn")) return;
+
+        const bookId = target.dataset.bookId;
+        await returnBorrowedBookById(bookId);
+      });
+
+      renderBorrowRecords();
+    </script>
+  </body>
+</html>
