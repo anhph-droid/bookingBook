@@ -70,8 +70,8 @@ function renderReturnRequests() {
         <div class="request-item">
           <h3>${book.title || "Untitled Book"}</h3>
           <p><strong>Customer:</strong> ${book.user_name || book.borrower || "Unknown"}</p>
-          <p><strong>Phone:</strong> ${book.phone || "-"}</p>
           <p><strong>Email:</strong> ${book.email || "-"}</p>
+          <p><strong>Phone:</strong> ${book.phone || "-"}</p>
           <p><strong>Book ID:</strong> ${book.book_id || "-"}</p>
           <p><strong>Borrow Date:</strong> ${book.borrow_date || "-"}</p>
           <p><strong>Due Date:</strong> ${book.due_date || "-"}</p>

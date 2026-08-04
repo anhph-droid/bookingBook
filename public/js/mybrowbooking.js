@@ -15,6 +15,7 @@ function getBorrowRecords() {
       ...request,
       status: request.status || "Pending",
       isPending: true,
+      source: "request",
     });
   });
 
@@ -23,10 +24,15 @@ function getBorrowRecords() {
       ...book,
       status: book.status || "Borrowing",
       isPending: false,
+      source: "borrowed",
     });
   });
 
-  return records;
+  return records.sort((a, b) => {
+    const timeA = new Date(a.requested_at || a.borrow_date || 0).getTime();
+    const timeB = new Date(b.requested_at || b.borrow_date || 0).getTime();
+    return timeB - timeA;
+  });
 }
 
 function renderBorrowRecords() {
@@ -48,6 +54,8 @@ function renderBorrowRecords() {
       else if (book.status === "Returned") color = "returned";
       else if (book.status === "Rejected") color = "overdue";
       else if (book.status === "Pending") color = "pending";
+      else if (book.status === "Approved") color = "borrowing";
+      else if (book.status === "Return Pending") color = "return-pending";
       else color = "overdue";
 
       const actionCell =
@@ -59,6 +67,8 @@ function renderBorrowRecords() {
           ? '<span class="status return-pending">Waiting staff confirmation</span>'
           : book.status === "Returned"
           ? '<span class="status returned">Returned</span>'
+          : book.status === "Approved"
+          ? `<button class="return-btn" data-book-id="${book.book_id}">Return Book</button>`
           : `<button class="return-btn" data-book-id="${book.book_id}">Return Book</button>`;
 
       return `

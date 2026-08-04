@@ -12,6 +12,7 @@
     </header>
     <nav>
       <a href="/">Home</a>
+      <a href="/home_staff">Staff Home</a>
       <a href="/searchBook">Search Book</a>
       <a href="/createbooking">Add Book</a>
       <a href="/staffBorrow">Borrow / Return</a>
@@ -206,8 +207,10 @@
         if (!targetRequest) return;
 
         if (action === "reject") {
-          const updatedRequests = requests.filter(
-            (item) => item.request_id !== requestId,
+          const updatedRequests = requests.map((item) =>
+            item.request_id === requestId
+              ? { ...item, status: "Rejected" }
+              : item,
           );
           saveBorrowRequests(updatedRequests);
           renderBorrowRequests();
@@ -219,8 +222,10 @@
         }
 
         if (action === "reject-return") {
-          const updatedRequests = requests.filter(
-            (item) => item.request_id !== requestId,
+          const updatedRequests = requests.map((item) =>
+            item.request_id === requestId
+              ? { ...item, status: "Rejected" }
+              : item,
           );
           saveBorrowRequests(updatedRequests);
           renderBorrowRequests();

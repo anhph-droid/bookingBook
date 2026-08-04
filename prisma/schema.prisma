@@ -1,0 +1,69 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Staff {
+  staff_id       String          @id @db.VarChar(20)
+  full_name      String          @db.VarChar(100)
+  email          String          @unique @db.VarChar(100)
+  phone          String?         @db.VarChar(20)
+  password       String          @db.VarChar(100)
+  role           String          @default("STAFF") @db.VarChar(20)
+  created_at     DateTime        @default(now()) @db.DateTime
+  borrow_records BorrowRecord1[] @relation("ApprovedBy")
+
+  @@map("Staff")
+}
+
+model User {
+  user_id        String          @id @db.VarChar(20)
+  full_name      String          @db.VarChar(100)
+  email          String          @unique @db.VarChar(100)
+  phone          String?         @db.VarChar(20)
+  password       String          @db.VarChar(100)
+  created_at     DateTime        @default(now()) @db.DateTime
+  borrow_records BorrowRecord1[]
+
+  @@map("Users")
+}
+
+model Book {
+  book_id        String          @id @db.VarChar(20)
+  isbn           String?         @unique @db.VarChar(20)
+  title          String          @db.VarChar(255)
+  author         String          @db.VarChar(150)
+  publisher      String?         @db.VarChar(150)
+  publish_year   Int
+  category       String?         @db.VarChar(100)
+  quantity       Int             @default(1)
+  status         String          @default("ACTIVE") @db.VarChar(20)
+  created_at     DateTime        @default(now()) @db.DateTime
+  updated_at     DateTime        @default(now()) @db.DateTime
+  borrow_records BorrowRecord1[]
+
+  @@map("Books")
+}
+
+model BorrowRecord1 {
+  borrow_id     String    @id @db.VarChar(20)
+  user_id       String    @db.VarChar(20)
+  book_id       String    @db.VarChar(20)
+  approved_by   String?   @db.VarChar(20)
+  borrow_date   DateTime  @default(now()) @db.DateTime
+  approved_date DateTime? @db.DateTime
+  due_date      DateTime? @db.DateTime
+  return_date   DateTime? @db.DateTime
+  status        String    @default("PENDING") @db.VarChar(20)
+  staff         Staff?    @relation("ApprovedBy", fields: [approved_by], references: [staff_id])
+  book          Book      @relation(fields: [book_id], references: [book_id])
+  user          User      @relation(fields: [user_id], references: [user_id])
+
+  @@map("Borrow_Records1")
+}
+
+

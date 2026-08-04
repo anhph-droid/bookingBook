@@ -1,33 +1,36 @@
-const sql = require("mssql");
-const db = require("../config/dbConnect");
+const prisma = require('../prisma/client');
 
 class BookModel {
     static async getBooks({ keyword, author, status } = {}) {
-        const pool = await db.connect();
-        const request = pool.request();
-        const filters = [];
+        const where = {};
+        const search = keyword?.trim();
+        const authorFilter = author?.trim();
 
-        if (keyword) {
-            request.input("keyword", sql.NVarChar, `%${keyword}%`);
-            filters.push("(title LIKE @keyword OR author LIKE @keyword OR isbn LIKE @keyword)");
+        if (search) {
+            where.OR = [
+                { title: { contains: search } },
+                { author: { contains: search } },
+                { isbn: { contains: search } },
+            ];
         }
-        if (author) {
-            request.input("author", sql.NVarChar, `%${author}%`);
-            filters.push("author LIKE @author");
+
+        if (authorFilter) {
+            where.author = { contains: authorFilter };
         }
+
         if (status) {
             const normalizedStatus = status.toUpperCase();
-            if (normalizedStatus === "AVAILABLE") {
-                filters.push("status = 'ACTIVE'");
+            if (normalizedStatus === 'AVAILABLE') {
+                where.status = 'ACTIVE';
             } else {
-                request.input("status", sql.VarChar, normalizedStatus);
-                filters.push("status = @status");
+                where.status = normalizedStatus;
             }
         }
 
-        const where = filters.length ? `WHERE ${filters.join(" AND ")}` : "";
-        const result = await request.query(`SELECT * FROM dbo.Books ${where} ORDER BY title`);
-        return result.recordset;
+        return prisma.book.findMany({
+            where,
+            orderBy: { title: 'asc' },
+        });
     }
 
     static async getAllBooks() {
@@ -39,60 +42,55 @@ class BookModel {
     }
 
     static async getBookById(bookId) {
-        const pool = await db.connect();
-        const result = await pool.request()
-            .input("bookId", sql.VarChar, bookId)
-            .query("SELECT * FROM dbo.Books WHERE book_id = @bookId");
-        return result.recordset[0] || null;
+        return prisma.book.findUnique({ where: { book_id: bookId } });
     }
 
     static async createBook(book) {
-        const pool = await db.connect();
-        const result = await pool.request()
-            .input("bookId", sql.VarChar, book.book_id)
-            .input("isbn", sql.VarChar, book.isbn)
-            .input("title", sql.NVarChar, book.title)
-            .input("author", sql.NVarChar, book.author)
-            .input("publisher", sql.NVarChar, book.publisher || null)
-            .input("publishYear", sql.Int, book.publish_year)
-            .input("category", sql.NVarChar, book.category || null)
-            .input("quantity", sql.Int, book.quantity ?? 1)
-            .query(`
-                INSERT INTO dbo.Books
-                    (book_id, isbn, title, author, publisher, publish_year, category, quantity, status)
-                OUTPUT INSERTED.*
-                VALUES
-                    (@bookId, @isbn, @title, @author, @publisher, @publishYear, @category, @quantity, 'ACTIVE')
-            `);
-        return result.recordset[0];
+        return prisma.book.create({
+            data: {
+                book_id: book.book_id,
+                isbn: book.isbn || null,
+                title: book.title,
+                author: book.author,
+                publisher: book.publisher || null,
+                category: book.category || null,
+                publish_year: Number(book.publish_year),
+                quantity: Number(book.quantity ?? 1),
+                status: 'ACTIVE',
+            },
+        });
     }
 
     static async borrowBook(bookId) {
-        const pool = await db.connect();
-        const result = await pool.request()
-            .input("bookId", sql.VarChar, bookId)
-            .query(`
-                UPDATE dbo.Books
-                SET quantity = quantity - 1,
-                    updated_at = GETDATE()
-                OUTPUT INSERTED.*
-                WHERE book_id = @bookId AND status = 'ACTIVE' AND quantity > 0
-            `);
-        return result.recordset[0] || null;
+        return prisma.$transaction(async (tx) => {
+            const existing = await tx.book.findUnique({ where: { book_id: bookId } });
+            if (!existing || existing.status !== 'ACTIVE' || existing.quantity <= 0) {
+                return null;
+            }
+            return tx.book.update({
+                where: { book_id: bookId },
+                data: {
+                    quantity: existing.quantity - 1,
+                    updated_at: new Date(),
+                },
+            });
+        });
     }
 
     static async returnBook(bookId) {
-        const pool = await db.connect();
-        const result = await pool.request()
-            .input("bookId", sql.VarChar, bookId)
-            .query(`
-                UPDATE dbo.Books
-                SET quantity = quantity + 1,
-                    updated_at = GETDATE()
-                OUTPUT INSERTED.*
-                WHERE book_id = @bookId AND status = 'ACTIVE'
-            `);
-        return result.recordset[0] || null;
+        return prisma.$transaction(async (tx) => {
+            const existing = await tx.book.findUnique({ where: { book_id: bookId } });
+            if (!existing || existing.status !== 'ACTIVE') {
+                return null;
+            }
+            return tx.book.update({
+                where: { book_id: bookId },
+                data: {
+                    quantity: existing.quantity + 1,
+                    updated_at: new Date(),
+                },
+            });
+        });
     }
 }
 
